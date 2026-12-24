@@ -1,25 +1,26 @@
-# Edge AI — Task 2: Edge Hardware Fundamentals
+# Edge AI - Task 2: Edge Hardware Fundamentals
 
-## Microcontroller vs. Single-Board Computer
+## 1. Microcontroller vs. Single-Board Computer
 
 | Feature | Microcontroller: ESP32-WROOM-32E | Single-Board Computer: Raspberry Pi 5 |
 | :--- | :--- | :--- |
-| **CPU Type** | Xtensa dual-core 32-bit LX6 microprocessor, up to 240 MHz (ESP32-D0WD-V3 / ESP32-D0WDR2-V3) | Broadcom BCM2712 quad-core 64-bit Arm Cortex-A76 CPU at 2.4 GHz (with VideoCore VII GPU) |
-| **RAM Size** | 520 KB on-chip SRAM (plus 448 KB ROM, 16 KB RTC SRAM; optional 2 MB PSRAM on R2 variants) | 1 GB, 2 GB, 4 GB, 8 GB, or 16 GB LPDDR4X-4267 SDRAM |
-| **Power Source** | 3.0–3.6 V DC supply (typical bare-chip deep-sleep draw ~10 µA with RTC timer/memory; ~240 mA active Wi-Fi TX; full dev boards draw milliamps in sleep due to regulators/LEDs) | 5 V / 5 A DC via USB-C with Power Delivery (official 27 W supply; typical board-level draw ~2.5–3.5 W idle and ~7–10 W+ under heavy load depending on setup) |
-| **Typical Use Case** | Low-power sensor hubs, smart-home actuators/IR control, IoT data loggers, motor/PWM control, wake/threshold monitoring | Running a full OS (Raspberry Pi OS/Linux), local computer vision/cameras, multi-sensor aggregation, local dashboards/servers, heavier edge inference |
+| **CPU Type** | Dual-core 32-bit Xtensa LX6, up to 240 MHz (ESP32-D0WD-V3 / D0WDR2-V3) | Quad-core 64-bit Arm Cortex-A76 at 2.4 GHz (VideoCore VII GPU) |
+| **RAM Size** | 520 KB SRAM (448 KB ROM, 16 KB RTC SRAM; optional 2 MB PSRAM on R2) | 1 GB to 16 GB LPDDR4X-4267 SDRAM |
+| **Power Supply** | 3.0 to 3.6 V DC (~10 µA deep sleep, bare chip; ~240 mA active Wi-Fi TX; higher on dev boards due to LEDs/regulators) | 5 V / 5 A USB-C PD (27 W official supply; ~2.5 to 3.5 W idle; ~7 to 10 W+ under heavy load) |
+| **Typical Use Case** | Battery-powered sensor nodes, smart-home/IR control, data logging, motor/PWM control, threshold wakeups | Linux applications, camera pipelines, multi-sensor hubs, local dashboards, larger ML inference |
 
-## 6 Comparison Points
+## 2. Key Architectural Differences
 
-1. **Compute vs. Determinism:** The ESP32-WROOM-32E runs bare-metal or RTOS firmware directly on two 32-bit cores up to 240 MHz, giving tight, predictable timing for reading sensors and driving actuators. The Raspberry Pi 5 runs a full 64-bit Linux OS on four 2.4 GHz Cortex-A76 cores, suited for heavier multitasking and video/AI workloads rather than strict microsecond-level timing.
-2. **Memory Gap (KB vs. GB):** With 520 KB of internal SRAM (and 4–16 MB SPI flash for firmware), an ESP32 forces tight memory discipline where overflowing the stack crashes the device. A Raspberry Pi 5 offers 1–16 GB of LPDDR4X RAM plus microSD or PCIe M.2 SSD storage, enough for full runtimes, libraries, and larger models.
-3. **Power & Battery Viability:** The ESP32 chip can enter deep sleep at ~10 µA (and ~20–31 mA / 30–68 mA CPU-only modem sleep depending on clock), making duty-cycled battery nodes practical on custom boards. The Raspberry Pi 5 generally sits at watts rather than milliwatts (~2.5–3.5 W idle), so it typically needs wall power or a large battery bank and cooling under sustained load.
-4. **Built-in Peripherals & Signal Acquisition:** The ESP32 includes direct hardware peripherals like ADC, DAC, capacitive touch, PWM, motor PWM, IR, I2C, SPI, UART, and I2S on up to 26 GPIOs for wiring straight to analog/digital sensors. The Raspberry Pi 5 exposes a 40-pin digital GPIO header (no onboard ADC) plus high-bandwidth interfaces like Gigabit Ethernet, USB 3.0, dual 4-lane MIPI camera/display ports, and PCIe 2.0 x1.
-5. **Network & Storage Roles:** An ESP32 works well as an endpoint leaf node (sampling readings and sending short Wi-Fi/BLE payloads). A Raspberry Pi 5 works well as a local gateway/hub that ingests streams from multiple sensors or cameras and hosts local storage/processing.
-6. **Hardware Selection Rule:** Pick a **microcontroller** when cost, milliwatt/battery operation, direct sensor interfacing, or deterministic real-time control dominates. Pick a **single-board computer** when you need Linux, high-bandwidth cameras/displays, networking hubs, or memory-heavy edge ML models.
+1. **Execution Model and Determinism:** The ESP32 runs bare-metal firmware or an RTOS directly on hardware, giving predictable, deterministic timing. The Raspberry Pi 5 runs 64-bit Linux, which supports multitasking and broader software tools, but does not offer strict microsecond-level timing guarantees.
+2. **Memory and Storage:** The ESP32 has 520 KB of internal SRAM and 4 to 16 MB of SPI flash, so memory has to be managed carefully to avoid stack overflows. The Raspberry Pi 5 has gigabytes of LPDDR4X RAM and uses microSD or PCIe M.2 SSD storage for larger runtimes and models.
+3. **Power Consumption:** A bare ESP32 draws ~10 µA in deep sleep and ~20 to 68 mA in modem/CPU sleep (depending on clock speed), which works well for duty-cycled battery setups. The Raspberry Pi 5 draws multiple watts even at idle (~2.5 to 3.5 W), so it typically needs wall power or large batteries along with active cooling under load.
+4. **I/O and Interfacing:** The ESP32 connects directly to analog and digital sensors across up to 26 GPIOs (built-in ADC, DAC, touch, PWM, I2C, SPI, UART, I2S). The Raspberry Pi 5 has a 40-pin digital GPIO header with no built-in ADC, plus high-speed ports including Gigabit Ethernet, USB 3.0, dual MIPI camera/display lanes, and PCIe 2.0 x1.
+5. **System Role:** Microcontrollers usually work as leaf nodes that read sensors and send short Wi-Fi or BLE packets. Single-board computers act as gateways or hubs that collect data streams, store files, and handle heavier compute tasks.
 
-## Core Concepts (How Sensors, Compute & Power Connect)
+**In a nutshell:** Choose a **microcontroller** when cost, battery life, direct analog sensor wiring, or predictable real-time control matters most. Choose a **single-board computer** when Linux, high-bandwidth video/display I/O, gateway networking, or larger ML models are needed.
 
-- **Why Edge AI devices are resource-constrained:** Edge hardware trades raw compute and RAM for small size, low unit cost, minimal heat, and tight power budgets—so running out of SRAM or drawing too much current becomes a physical failure limit, not just a slowdown.
-- **Sensor → Compute → Power link:** Higher sampling rates, analog-to-digital conversion, camera resolution, wireless transmission (e.g., Wi-Fi TX spikes), and heavier CPU inference all raise active power draw and heat. System energy over time depends on average power × active duration, which is why duty-cycling and matching the smallest capable processor to the sensor matter.
-- **Real-time vs. general-purpose:** In edge control (motors, safety stops, sensor polling), missing a deadline matters even if average throughput looks fast; an RTOS or bare-metal MCU schedules urgent tasks deterministically, whereas a general-purpose OS optimizes overall throughput and multitasking.
+## 3. Sensors, Compute, and Power Relationship
+
+- **Resource Constraints:** Edge hardware gives up compute headroom in exchange for lower cost, smaller size, lower heat output, and strict power limits. Going past RAM or current limits leads to crashes or brownouts rather than simple slowdowns.
+- **Sensor to Compute to Power Coupling:** Higher polling rates, ADC conversions, camera resolution, wireless transmit bursts, and heavier models all raise current draw and heat. Total energy depends on average power multiplied by active time, which makes sleep modes (duty-cycling) and proper hardware sizing essential.
+- **Real-Time vs. General-Purpose Scheduling:** Time-critical control loops (motor control, safety cutoffs) need deterministic scheduling via RTOS or bare metal. General-purpose operating systems focus on average throughput and running multiple tasks at once.
